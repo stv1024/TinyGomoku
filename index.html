@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>TinyGomoku - 可爱五子棋</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #ffecd2, #fcb69f);
+  font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: #5D4037;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+  padding: 8px;
+}
+
+h1 {
+  font-size: 1.4rem;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.status {
+  font-size: 1rem;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.status-piece {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-block;
+  vertical-align: middle;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+.status-piece.black { background: #2a2a2a; }
+.status-piece.white { background: #f5f5f5; border: 1.5px solid #bbb; }
+
+.board-wrapper {
+  width: min(90vw, calc(100dvh - 180px));
+  height: min(90vw, calc(100dvh - 180px));
+  max-width: 500px;
+  max-height: 500px;
+  position: relative;
+}
+
+.board {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(15, 1fr);
+  grid-template-rows: repeat(15, 1fr);
+  background: #DEB887;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  touch-action: none;
+  position: relative;
+  padding: 0;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Grid lines using pseudo-elements */
+.cell::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  height: 1px;
+  background: #8B7355;
+  z-index: 0;
+}
+
+.cell::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  background: #8B7355;
+  z-index: 0;
+}
+
+/* Horizontal line positioning */
+.cell::before { left: 0; right: 0; }
+.cell.col-first::before { left: 50%; }
+.cell.col-last::before { right: 50%; }
+
+/* Vertical line positioning */
+.cell::after { top: 0; bottom: 0; }
+.cell.row-first::after { top: 50%; }
+.cell.row-last::after { bottom: 50%; }
+
+/* Star points */
+.cell.star-point .star-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8B7355;
+  position: absolute;
+  z-index: 1;
+}
+
+/* Pieces */
+.piece {
+  width: 88%;
+  height: 88%;
+  border-radius: 50%;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.piece.black {
+  background: radial-gradient(circle at 35% 35%, #555, #2a2a2a 60%, #111);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+}
+
+.piece.white {
+  background: radial-gradient(circle at 35% 35%, #fff, #f0f0f0 60%, #ddd);
+  border: 1px solid #ccc;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.piece svg {
+  width: 70%;
+  height: 70%;
+}
+
+@keyframes popIn {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+/* Last move indicator */
+.piece.last-move::after {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid #FFD700;
+  top: -2px;
+  left: -2px;
+  box-sizing: content-box;
+}
+
+.buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 24px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  transition: transform 0.1s, box-shadow 0.1s;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn:active {
+  transform: scale(0.95);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+}
+
+.btn-undo {
+  background: linear-gradient(135deg, #89CFF0, #6CB4EE);
+}
+
+.btn-restart {
+  background: linear-gradient(135deg, #77DD77, #5DBB63);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.move-count {
+  font-size: 0.85rem;
+  color: #8B7355;
+  margin-top: 6px;
+}
+</style>
+</head>
+<body>
+
+<h1>TinyGomoku</h1>
+<div class="status" id="status">
+  <span class="status-piece black"></span>
+  <span>黑棋先走</span>
+</div>
+<div class="board-wrapper">
+  <div class="board" id="board"></div>
+</div>
+<div class="buttons">
+  <button class="btn btn-undo" id="btnUndo" disabled onclick="undo()">↩ 悔棋</button>
+  <button class="btn btn-restart" id="btnRestart" onclick="restart()">✦ 重新开始</button>
+</div>
+<div class="move-count" id="moveCount"></div>
+
+<script>
+const BOARD_SIZE = 15;
+
+// Star point positions (0-indexed)
+const STAR_POINTS = [[3,3],[3,11],[7,7],[11,3],[11,11]];
+
+// SVG face generators: each returns SVG inner content
+// viewBox is 0 0 100 100, color is the stroke/fill color for the face
+const FACES = [
+  // 0: Smiley face
+  (c) => `
+    <circle cx="35" cy="38" r="4" fill="${c}"/>
+    <circle cx="65" cy="38" r="4" fill="${c}"/>
+    <path d="M 32 60 Q 50 78 68 60" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  `,
+  // 1: Big grin (happy squint eyes)
+  (c) => `
+    <path d="M 27 38 Q 35 30 43 38" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M 57 38 Q 65 30 73 38" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M 30 58 Q 50 80 70 58" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  `,
+  // 2: Wink face
+  (c) => `
+    <circle cx="35" cy="38" r="4" fill="${c}"/>
+    <path d="M 57 38 Q 65 30 73 38" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M 32 60 Q 50 75 68 60" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  `,
+  // 3: Cat face
+  (c) => `
+    <polygon points="22,30 32,8 42,30" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="58,30 68,8 78,30" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="35" cy="42" r="3.5" fill="${c}"/>
+    <circle cx="65" cy="42" r="3.5" fill="${c}"/>
+    <ellipse cx="50" cy="56" rx="4" ry="3" fill="${c}"/>
+    <path d="M 50 59 L 50 65" stroke="${c}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M 50 65 Q 43 70 38 65" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M 50 65 Q 57 70 62 65" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/>
+  `,
+  // 4: Bear face
+  (c) => `
+    <circle cx="28" cy="18" r="10" fill="none" stroke="${c}" stroke-width="2.5"/>
+    <circle cx="72" cy="18" r="10" fill="none" stroke="${c}" stroke-width="2.5"/>
+    <circle cx="38" cy="42" r="3.5" fill="${c}"/>
+    <circle cx="62" cy="42" r="3.5" fill="${c}"/>
+    <ellipse cx="50" cy="58" rx="6" ry="5" fill="none" stroke="${c}" stroke-width="2.5"/>
+    <circle cx="50" cy="56" r="2.5" fill="${c}"/>
+  `,
+  // 5: Bunny face
+  (c) => `
+    <ellipse cx="36" cy="14" rx="6" ry="16" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="64" cy="14" rx="6" ry="16" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="37" cy="45" r="3.5" fill="${c}"/>
+    <circle cx="63" cy="45" r="3.5" fill="${c}"/>
+    <path d="M 45 62 Q 50 68 55 62" stroke="${c}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <line x1="20" y1="55" x2="35" y2="52" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="20" y1="60" x2="35" y2="58" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="65" y1="52" x2="80" y2="55" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="65" y1="58" x2="80" y2="60" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>
+  `,
+  // 6: Star eyes
+  (c) => `
+    <polygon points="35,30 37,37 44,37 38,42 40,49 35,44 30,49 32,42 26,37 33,37" fill="${c}"/>
+    <polygon points="65,30 67,37 74,37 68,42 70,49 65,44 60,49 62,42 56,37 63,37" fill="${c}"/>
+    <path d="M 35 65 Q 50 78 65 65" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  `,
+  // 7: Tongue out
+  (c) => `
+    <circle cx="35" cy="38" r="4" fill="${c}"/>
+    <path d="M 57 38 Q 65 30 73 38" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M 35 60 L 65 60" stroke="${c}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M 45 60 Q 45 74 50 74 Q 55 74 55 60" fill="${c}" opacity="0.7"/>
+  `,
+  // 8: Heart eyes
+  (c) => `
+    <path d="M 35 36 C 35 30, 25 28, 25 35 C 25 42, 35 46, 35 46 C 35 46, 45 42, 45 35 C 45 28, 35 30, 35 36Z" fill="${c}"/>
+    <path d="M 65 36 C 65 30, 55 28, 55 35 C 55 42, 65 46, 65 46 C 65 46, 75 42, 75 35 C 75 28, 65 30, 65 36Z" fill="${c}"/>
+    <path d="M 38 64 Q 50 74 62 64" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/>
+  `,
+  // 9: Surprised / O mouth
+  (c) => `
+    <circle cx="35" cy="36" r="5" fill="none" stroke="${c}" stroke-width="2.5"/>
+    <circle cx="65" cy="36" r="5" fill="none" stroke="${c}" stroke-width="2.5"/>
+    <circle cx="35" cy="36" r="2" fill="${c}"/>
+    <circle cx="65" cy="36" r="2" fill="${c}"/>
+    <ellipse cx="50" cy="65" rx="7" ry="9" fill="none" stroke="${c}" stroke-width="3"/>
+  `,
+];
+
+// Game state
+const state = {
+  board: [],
+  history: [],
+  currentPlayer: 'black',
+};
+
+function initBoard() {
+  state.board = Array.from({length: BOARD_SIZE}, () => Array(BOARD_SIZE).fill(null));
+  state.history = [];
+  state.currentPlayer = 'black';
+}
+
+function isStarPoint(r, c) {
+  return STAR_POINTS.some(([sr, sc]) => sr === r && sc === c);
+}
+
+function renderBoard() {
+  const boardEl = document.getElementById('board');
+  boardEl.innerHTML = '';
+
+  for (let r = 0; r < BOARD_SIZE; r++) {
+    for (let c = 0; c < BOARD_SIZE; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      if (r === 0) cell.classList.add('row-first');
+      if (r === BOARD_SIZE - 1) cell.classList.add('row-last');
+      if (c === 0) cell.classList.add('col-first');
+      if (c === BOARD_SIZE - 1) cell.classList.add('col-last');
+      if (isStarPoint(r, c)) {
+        cell.classList.add('star-point');
+        const dot = document.createElement('div');
+        dot.className = 'star-dot';
+        cell.appendChild(dot);
+      }
+
+      const piece = state.board[r][c];
+      if (piece) {
+        const pieceEl = document.createElement('div');
+        pieceEl.className = `piece ${piece.color}`;
+
+        // Check if this is the last move
+        const lastMove = state.history[state.history.length - 1];
+        if (lastMove && lastMove.row === r && lastMove.col === c) {
+          pieceEl.classList.add('last-move');
+        }
+
+        const strokeColor = piece.color === 'black' ? '#ffffff' : '#333333';
+        pieceEl.innerHTML = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${FACES[piece.faceIndex](strokeColor)}</svg>`;
+        cell.appendChild(pieceEl);
+      }
+
+      cell.addEventListener('click', () => placePiece(r, c));
+      boardEl.appendChild(cell);
+    }
+  }
+
+  updateStatus();
+  updateButtons();
+}
+
+function placePiece(row, col) {
+  if (state.board[row][col]) return;
+
+  const faceIndex = Math.floor(Math.random() * FACES.length);
+  const move = { row, col, color: state.currentPlayer, faceIndex };
+
+  state.board[row][col] = { color: state.currentPlayer, faceIndex };
+  state.history.push(move);
+  state.currentPlayer = state.currentPlayer === 'black' ? 'white' : 'black';
+
+  renderBoard();
+}
+
+function undo() {
+  if (state.history.length === 0) return;
+
+  const lastMove = state.history.pop();
+  state.board[lastMove.row][lastMove.col] = null;
+  state.currentPlayer = lastMove.color;
+
+  renderBoard();
+}
+
+function restart() {
+  if (state.history.length > 0) {
+    if (!confirm('确定要重新开始吗？')) return;
+  }
+  initBoard();
+  renderBoard();
+}
+
+function updateStatus() {
+  const statusEl = document.getElementById('status');
+  const name = state.currentPlayer === 'black' ? '黑棋' : '白棋';
+  statusEl.innerHTML = `
+    <span class="status-piece ${state.currentPlayer}"></span>
+    <span>${name}的回合</span>
+  `;
+
+  const moveCountEl = document.getElementById('moveCount');
+  if (state.history.length > 0) {
+    moveCountEl.textContent = `第 ${state.history.length} 手`;
+  } else {
+    moveCountEl.textContent = '';
+  }
+}
+
+function updateButtons() {
+  document.getElementById('btnUndo').disabled = state.history.length === 0;
+}
+
+// Init
+initBoard();
+renderBoard();
+</script>
+
+</body>
+</html>
